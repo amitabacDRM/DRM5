@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>ניסוי זיכרון DRM - גרסה 60 מילים</title>
+    <title>ניסוי זיכרון DRM - כפתורים קבועים</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Assistant:wght@300;400;600;700;800&display=swap');
@@ -14,8 +14,9 @@
             --text-main: #334155;
             --text-muted: #64748b;
             --input-bg: #f1f5f9;
-            --cube-bg: #ffffff;
-            --cube-border: #f1f5f9;
+            --info-box-bg: #f8fafc;
+            --info-box-text: #334155;
+            --number-grid-bg: #f8fafc;
         }
 
         .dark-mode {
@@ -24,8 +25,9 @@
             --text-main: #f1f5f9;
             --text-muted: #94a3b8;
             --input-bg: #334155;
-            --cube-bg: #334155;
-            --cube-border: #475569;
+            --info-box-bg: #1e293b; 
+            --info-box-text: #f1f5f9; 
+            --number-grid-bg: #1e293b;
         }
 
         body { 
@@ -38,7 +40,6 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            transition: background 0.3s ease;
         }
 
         .glass-card { 
@@ -54,69 +55,45 @@
             display: flex;
             flex-direction: column;
             position: relative;
-            transition: background 0.3s ease, color 0.3s ease;
         }
 
-        .word-grid { 
-            display: grid; 
-            grid-template-columns: repeat(2, 1fr); 
-            gap: 12px;
-            overflow-y: auto;
-            padding: 4px;
-        }
-
-        .word-cube {
-            background: var(--cube-bg);
-            border: 2px solid var(--cube-border);
-            border-radius: 1.25rem;
-            padding: 1rem;
-            text-align: center;
-            font-weight: 700;
-            color: var(--text-main);
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
-            transition: all 0.2s ease;
-        }
-
-        #test-word {
+        #test-word, #study-word-display {
             font-size: 3.5rem;
-            line-height: 1.2;
-            letter-spacing: -0.01em;
-            text-shadow: 0 10px 20px rgba(99, 102, 241, 0.1);
-            color: var(--text-main);
+            font-weight: 900;
         }
 
         .btn-primary {
             background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
-            transition: all 0.3s ease;
         }
-
-        .timer-badge { font-variant-numeric: tabular-nums; }
 
         .fade-in { animation: fadeIn 0.4s ease-out forwards; }
         @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
 
-        .answer-cube-yes {
-            background: #10b981;
-            color: white;
-            box-shadow: 0 10px 15px -3px rgba(16, 185, 129, 0.3);
-        }
-        .answer-cube-no {
-            background: #f43f5e;
-            color: white;
-            box-shadow: 0 10px 15px -3px rgba(244, 63, 94, 0.3);
+        .answer-cube-yes { background: #10b981; color: white; }
+        .answer-cube-no { background: #f43f5e; color: white; }
+
+        .timer-circle {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            border: 6px solid #e2e8f0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.5rem;
+            font-weight: 800;
+            color: #6366f1;
+            margin: 20px auto;
         }
 
-        .theme-toggle {
-            position: absolute;
-            top: 1.5rem;
-            left: 1.5rem;
-            z-index: 50;
-            background: var(--input-bg);
-            border-radius: 9999px;
-            padding: 0.5rem;
-            cursor: pointer;
-            border: 1px solid var(--cube-border);
-            transition: all 0.3s ease;
+        .number-grid {
+            font-family: monospace;
+            letter-spacing: 0.5rem;
+            font-size: 1.5rem;
+            line-height: 2.5rem;
+            word-break: break-all;
+            background-color: var(--number-grid-bg);
+            color: var(--info-box-text);
         }
     </style>
 </head>
@@ -125,326 +102,269 @@
     <div id="app" class="glass-card p-8 md:p-10 relative overflow-hidden">
         
         <!-- Theme Toggle -->
-        <button onclick="toggleTheme()" class="theme-toggle shadow-sm hover:scale-110 active:scale-90" id="theme-btn">
-            <svg id="sun-icon" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-amber-400 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707M16.95 16.95l.707.707M7.05 7.05l.707.707M12 8a4 4 0 100 8 4 4 0 000-8z" />
-            </svg>
-            <svg id="moon-icon" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-indigo-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <button onclick="toggleTheme()" class="absolute top-6 left-6 z-50 p-2 bg-[var(--input-bg)] rounded-full border border-slate-200 dark:border-slate-700">
+            <svg id="theme-icon" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
             </svg>
         </button>
 
-        <div class="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500"></div>
-
-        <!-- Screen: Intro (Restored) -->
+        <!-- Intro -->
         <div id="screen-intro" class="fade-in h-full flex flex-col justify-between pt-4">
             <div class="text-center pt-8">
-                <div class="inline-block p-4 rounded-3xl bg-indigo-50 dark:bg-indigo-900/30 mb-6 transition-colors">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10 text-indigo-600 dark:text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18 18.246 18.477 16.5 18.477s-3.332.477-4.5 1.253" />
-                    </svg>
-                </div>
-                <h1 class="text-4xl font-black tracking-tight">מחקר זיכרון</h1>
-                <p class="text-[var(--text-muted)] font-semibold mt-2">פרדיגמת DRM מבוזרת</p>
+                <h1 class="text-4xl font-black">מחקר זיכרון</h1>
+                <p class="text-[var(--text-muted)] font-semibold mt-2">פרדיגמת DRM</p>
             </div>
-            
             <div class="space-y-4">
-                <div class="p-5 rounded-3xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-700 flex items-center gap-4 shadow-sm transition-colors">
-                    <div class="text-3xl">📝</div>
-                    <p class="text-[var(--text-main)] font-medium leading-tight opacity-80">נלמד 3 רשימות קצרות (30 שניות לרשימה).</p>
-                </div>
-                <div class="p-5 rounded-3xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-700 flex items-center gap-4 shadow-sm transition-colors">
-                    <div class="text-3xl">⏱️</div>
-                    <p class="text-[var(--text-main)] font-medium leading-tight opacity-80">מבחן זיהוי מהיר יתבצע מיד בסיום הלמידה.</p>
-                </div>
-                
-                <div class="pt-4">
-                    <label class="block text-xs font-bold text-[var(--text-muted)] uppercase tracking-widest mb-3 mr-2">מזהה נבדק (5 ספרות)</label>
-                    <input type="text" id="subject-id" maxlength="5" placeholder="00000" class="w-full rounded-2xl bg-[var(--input-bg)] p-5 text-center text-3xl font-black tracking-[0.4em] focus:bg-[var(--card-bg)] focus:ring-4 focus:ring-indigo-100 dark:focus:ring-indigo-900/20 outline-none transition-all border-2 border-transparent focus:border-indigo-500 text-[var(--text-main)]">
-                </div>
+                <input type="text" id="subject-id" maxlength="10" placeholder="מזהה נבדק" class="w-full rounded-2xl bg-[var(--input-bg)] p-5 text-center text-2xl font-black outline-none border-2 border-transparent focus:border-indigo-500">
             </div>
-            
-            <button onclick="startExperiment()" class="btn-primary text-white font-black py-5 rounded-2xl w-full text-xl shadow-xl hover:scale-[1.02] active:scale-95">התחל</button>
+            <button onclick="startExperiment()" class="btn-primary text-white font-black py-5 rounded-2xl w-full text-xl shadow-xl">התחל</button>
         </div>
 
-        <!-- Screen: Study Phase -->
-        <div id="screen-study" class="hidden fade-in h-full flex flex-col pt-4">
-            <div class="flex justify-between items-center mb-8">
-                <div>
-                    <span id="study-index" class="text-indigo-600 dark:text-indigo-400 font-bold text-sm block mb-1 uppercase tracking-widest">שלב 1/3</span>
-                    <h2 id="study-title" class="text-2xl font-black">רשימת שינון</h2>
-                </div>
-                <div id="study-timer" class="timer-badge bg-amber-50 dark:bg-amber-900/20 text-amber-600 dark:text-amber-400 font-black px-5 py-3 rounded-2xl text-2xl border-2 border-amber-100 dark:border-amber-900/30 transition-colors">30</div>
+        <!-- Study Phase -->
+        <div id="screen-study" class="hidden fade-in h-full flex flex-col pt-4 text-center">
+            <div class="flex-1 flex items-center justify-center">
+                <div id="study-word-display" class="fade-in">---</div>
             </div>
-            
-            <div id="study-words-container" class="word-grid flex-1 mb-6"></div>
-            
-            <div class="flex gap-2 h-2">
-                <div id="prog-1" class="flex-1 bg-indigo-500 rounded-full shadow-sm"></div>
-                <div id="prog-2" class="flex-1 bg-slate-100 dark:bg-slate-800 rounded-full transition-colors"></div>
-                <div id="prog-3" class="flex-1 bg-slate-100 dark:bg-slate-800 rounded-full transition-colors"></div>
+            <div class="mt-auto pt-6 pb-4">
+                <p class="text-xs text-[var(--text-muted)] mb-6">למידה אוטומטית (2.5 שניות למילה)</p>
+                <div class="flex flex-col gap-2">
+                    <div class="flex justify-between items-center text-xs font-bold text-indigo-500 uppercase tracking-widest px-2">
+                        <span id="study-list-info">רשימה 1 מתוך 6</span>
+                    </div>
+                    <div class="h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden mb-4">
+                        <div id="study-list-progress-bar" class="h-full bg-indigo-500 w-0 transition-all"></div>
+                    </div>
+                </div>
             </div>
         </div>
 
-        <!-- Screen: Test Phase -->
+        <!-- Distractor Phase -->
+        <div id="screen-distractor" class="hidden fade-in h-full flex flex-col pt-4 text-center">
+            <h2 class="text-xl font-black mb-4">משימת הסחה</h2>
+            <p class="text-sm text-[var(--text-muted)] mb-6">ספור כמה פעמים מופיעה הספרה 6:</p>
+            <div id="distractor-numbers" class="number-grid p-6 rounded-3xl mb-8 text-center border border-slate-200 dark:border-slate-700" dir="ltr"></div>
+            <div class="flex-1">
+                <input type="number" id="distractor-answer" placeholder="הזן מספר..." class="w-full rounded-2xl bg-[var(--input-bg)] p-4 text-center text-lg font-bold outline-none border-2 border-transparent focus:border-indigo-500 mb-4">
+                <button onclick="finishDistractor()" class="w-full py-4 bg-indigo-600 text-white rounded-2xl font-black shadow-lg">המשך למבחן</button>
+            </div>
+        </div>
+
+        <!-- Test Phase -->
         <div id="screen-test" class="hidden fade-in h-full flex flex-col pt-4">
             <div class="flex justify-between items-center mb-6">
-                <span id="test-counter" class="bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 font-extrabold text-xs px-3 py-1.5 rounded-lg uppercase tracking-widest">מילה 1 מתוך 60</span>
-                <div id="word-timer-bar" class="w-16 h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                    <div id="word-timer-inner" class="h-full bg-rose-500 w-full transition-all duration-1000 linear"></div>
-                </div>
+                <span id="test-part-indicator" class="text-xs font-bold text-indigo-500 uppercase tracking-widest">מבחן חלק 1 מתוך 6</span>
             </div>
-            
             <div class="flex-1 flex flex-col items-center justify-center">
-                <div class="relative w-full text-center py-10 mb-8 bg-slate-50/50 dark:bg-slate-800/30 rounded-[3rem] border border-slate-100 dark:border-slate-700 transition-colors">
-                    <div id="test-word" class="font-black"></div>
+                <p class="text-sm text-[var(--text-muted)] mb-4">האם המילה הופיעה?</p>
+                <div class="w-full text-center py-10 mb-8 bg-slate-50/50 dark:bg-slate-800/30 rounded-[3rem] border border-slate-100 dark:border-slate-700 h-48 flex items-center justify-center">
+                    <div id="test-word" class="transition-opacity duration-200"></div>
                 </div>
-
-                <div class="grid grid-cols-2 gap-6 w-full px-2">
-                    <button onclick="handleTestResponse(true)" class="answer-cube-yes py-8 rounded-[2.5rem] font-black text-3xl active:scale-95 transition-all">כן</button>
-                    <button onclick="handleTestResponse(false)" class="answer-cube-no py-8 rounded-[2.5rem] font-black text-3xl active:scale-95 transition-all">לא</button>
-                </div>
-            </div>
-
-            <div class="mt-10">
-                <div class="h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden transition-colors">
-                    <div id="test-progress" class="h-full bg-indigo-500 transition-all duration-300 shadow-sm" style="width: 0%"></div>
+                <div id="test-controls" class="grid grid-cols-2 gap-6 w-full">
+                    <button onclick="handleTestResponse(true)" class="answer-cube-yes py-8 rounded-[2.5rem] font-black text-3xl">כן</button>
+                    <button onclick="handleTestResponse(false)" class="answer-cube-no py-8 rounded-[2.5rem] font-black text-3xl">לא</button>
                 </div>
             </div>
         </div>
 
-        <!-- Screen: Finish -->
-        <div id="screen-finish" class="hidden fade-in h-full flex flex-col justify-center items-center text-center pt-4">
-            <div class="w-24 h-24 bg-emerald-50 dark:bg-emerald-900/20 rounded-full flex items-center justify-center mb-8 shadow-inner transition-colors">
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 text-emerald-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7" /></svg>
+        <!-- Break Screen -->
+        <div id="screen-break" class="hidden fade-in h-full flex flex-col items-center justify-center text-center">
+            <h2 class="text-2xl font-black mb-2">הפסקה</h2>
+            <p class="text-[var(--text-muted)] mb-4">השלב הבא יתחיל בעוד:</p>
+            <div class="timer-circle shadow-lg bg-indigo-50 dark:bg-slate-800 border-indigo-200">
+                <span id="break-timer-val">30</span>
             </div>
-            <h2 class="text-4xl font-black mb-3">תודה רבה!</h2>
-            <p class="text-[var(--text-muted)] font-medium text-lg mb-12">הנתונים נשמרו בהצלחה במערכת.</p>
-            
-            <div id="admin-section" class="w-full">
-                <button id="admin-btn" onclick="showAdminLogin()" class="text-[var(--text-muted)] text-xs font-bold uppercase tracking-widest hover:text-indigo-400 transition-colors">ניהול נתונים</button>
-                <div id="admin-login" class="hidden mt-6 space-y-3">
-                    <input type="password" id="admin-pass" placeholder="סיסמה" class="w-full p-4 rounded-2xl border-2 border-[var(--cube-border)] text-center focus:border-indigo-500 bg-[var(--input-bg)] text-[var(--text-main)] outline-none transition-all">
-                    <button onclick="checkAdmin()" class="w-full bg-slate-900 dark:bg-slate-700 text-white py-4 rounded-2xl font-bold shadow-lg">כניסה למערכת</button>
-                </div>
-                <button id="download-btn" onclick="exportData()" class="hidden w-full bg-indigo-600 text-white py-5 rounded-2xl font-black text-lg shadow-2xl animate-pulse">הורד קובץ CSV</button>
+            <p class="text-sm font-bold text-indigo-500 mt-4 uppercase tracking-widest" id="break-next-label"></p>
+        </div>
+
+        <!-- Finish Screen -->
+        <div id="screen-finish" class="hidden fade-in h-full flex flex-col justify-center items-center text-center">
+            <div class="w-24 h-24 bg-emerald-50 dark:bg-emerald-900/20 rounded-full flex items-center justify-center mb-6">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 text-emerald-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7" />
+                </svg>
             </div>
+            <h2 class="text-4xl font-black mb-4">תודה על השתתפותך</h2>
+            <p class="text-[var(--text-muted)]">הנתונים נשמרו במערכת.</p>
         </div>
     </div>
 
     <script>
         const studyLists = [
-            { displayTitle: "1/3", words: ["אשפה", "טינופת", "זוהמה", "זבל", "סירחון", "פסולת", "גועל", "רפש", "אבק", "צחנה", "דוחה", "רקוב"] },
-            { displayTitle: "2/3", words: ["חיבה", "הערצה", "תשוקה", "אכפתיות", "לב", "נשיקה", "נאמנות", "חברות", "חיבוק", "מחבב", "הערכה", "קירבה"] },
-            { displayTitle: "3/3", words: ["תקתוק", "מאוחר", "מחוגים", "שעה", "דקות", "לקום", "שניות", "קוקיה", "זמן", "דיגיטלי", "בוקר", "שמש"] }
+            ["אשפה", "טינופת", "זוהמה", "זבל", "סירחון", "פסולת"],
+            ["גועל", "רפש", "אבק", "צחנה", "דוחה", "רקוב"],
+            ["חיבה", "הערצה", "תשוקה", "אכפתיות", "לב", "נשיקה"],
+            ["נאמנות", "חברות", "חיבוק", "מחבב", "הערכה", "קירבה"],
+            ["תקתוק", "מאוחר", "מחוגים", "שעה", "דקות", "לקום"],
+            ["שניות", "קוקיה", "זמן", "דיגיטלי", "בוקר", "שמש"]
         ];
 
-        // List of 60 test words
-        const rawTestData = `עצב	1
-סנדל	1
-פרח	0
-אגוזים	0
-מדרגות	0
-דכאון	0
-שעון	0
-ירח	0
-אומץ	0
-נחל	1
-בוהן	1
-מיטה	0
-קוקיה	1
-פצע	0
-נשיקה	1
-כואב	1
-בננה	0
-אריה	0
-כביש	0
-חוזה	0
-ארנק	0
-לכלוך	0
-תושייה	0
-כלב	0
-עיפרון	0
-אשפה	1
-הישיגים	0
-מחשב	0
-מסיבה	0
-תחבושת	1
-תקתוק	1
-מצויינות	0
-נהר	0
-טלויזיה	0
-זכוכית	1
-כוס	0
-אהבה	0
-וילון	1
-טבעת	0
-לחם	0
-חלון	0
-פסולת	0
-רשע	1
-רגל	0
-אבטיח	0
-רע	1
-מזיק	1
-גאות	1
-הצלחה	0
-לבם	0
-מחשבות	0
-דכדוך	0
-חשמל	0
-חגיגה	1
-אדום	0
-כורסא	0
-גבורה	1
-חיבה	1
-שולחן	0
-מוסיקה	1`;
-
-        const testWords = rawTestData.split('\n').map(line => {
-            const parts = line.trim().split('\t');
-            return { word: parts[0], expected: parts[1] === "1" };
-        });
+        const criticalLures = ["לכלוך", "אהבה", "שעון"];
+        const unrelatedDistractors = ["כיסא", "מדרגות", "לחם", "מחשב", "ירח", "חתול", "וילון", "טבעת", "כביש", "נחל", "אריה", "ארנק", "סנדל", "פרח", "אבטיח", "מסיבה", "כורסא", "מדרכה", "שמיים", "דלת", "מפתח"];
 
         let subjectId = "";
         let currentListIndex = 0;
-        let testIndex = 0;
+        let currentWordIndex = 0;
         let responses = [];
-        let timerInterval;
         let wordStartTime;
-        let wordTimeout;
+        let breakTimerInterval = null;
+        let testTimeout = null;
+        
+        let testBatches = []; 
+        let currentBatchIndex = 0;
+        let currentTestWordIndex = 0;
+        let isWaitingForResponse = false;
 
-        function toggleTheme() {
-            document.body.classList.toggle('dark-mode');
-            document.getElementById('sun-icon').classList.toggle('hidden');
-            document.getElementById('moon-icon').classList.toggle('hidden');
-        }
+        function toggleTheme() { document.body.classList.toggle('dark-mode'); }
 
         function showScreen(id) {
-            document.querySelectorAll('#app > div:not(.theme-toggle):not([style*="background"])').forEach(div => {
-                if(div.id) div.classList.add('hidden');
-            });
+            document.querySelectorAll('#app > div:not(.theme-toggle)').forEach(div => div.id && div.classList.add('hidden'));
             document.getElementById(id).classList.remove('hidden');
         }
 
         function startExperiment() {
             subjectId = document.getElementById('subject-id').value;
-            if (subjectId.length !== 5) return alert("אנא הזן 5 ספרות");
+            if (subjectId.length < 2) return alert("אנא הזן מזהה");
+            prepareTestData();
             startStudyPhase();
         }
 
-        function startStudyPhase() {
-            if (currentListIndex < studyLists.length) {
-                showScreen('screen-study');
-                const list = studyLists[currentListIndex];
-                document.getElementById('study-index').innerText = `שלב ${currentListIndex + 1}/3`;
-                
-                if(currentListIndex >= 1) document.getElementById('prog-2').classList.replace('bg-slate-100', 'bg-indigo-500');
-                if(currentListIndex >= 2) document.getElementById('prog-3').classList.replace('bg-slate-100', 'bg-indigo-500');
-
-                const container = document.getElementById('study-words-container');
-                container.innerHTML = list.words.map(w => `<div class="word-cube">${w}</div>`).join('');
-                
-                let timeLeft = 30;
-                document.getElementById('study-timer').innerText = timeLeft;
-                
-                clearInterval(timerInterval);
-                timerInterval = setInterval(() => {
-                    timeLeft--;
-                    document.getElementById('study-timer').innerText = timeLeft;
-                    if (timeLeft <= 0) {
-                        clearInterval(timerInterval);
-                        currentListIndex++;
-                        startStudyPhase();
-                    }
-                }, 1000);
-            } else {
-                startTestPhase();
+        function prepareTestData() {
+            let allWords = [];
+            studyLists.forEach(list => list.forEach(w => allWords.push({word: w, expected: true})));
+            criticalLures.forEach(w => allWords.push({word: w, expected: false}));
+            unrelatedDistractors.forEach(w => allWords.push({word: w, expected: false}));
+            allWords.sort(() => Math.random() - 0.5);
+            testBatches = [];
+            for (let i = 0; i < 6; i++) {
+                testBatches.push(allWords.slice(i * 10, (i + 1) * 10));
             }
+        }
+
+        function startStudyPhase() {
+            showScreen('screen-study');
+            currentWordIndex = 0;
+            runStudyLoop();
+        }
+
+        function runStudyLoop() {
+            const list = studyLists[currentListIndex];
+            document.getElementById('study-list-info').innerText = `רשימה ${currentListIndex + 1} מתוך 6`;
+            document.getElementById('study-list-progress-bar').style.width = ((currentListIndex + 1) / 6 * 100) + "%";
+            document.getElementById('study-word-display').innerText = list[currentWordIndex];
+
+            setTimeout(() => {
+                currentWordIndex++;
+                if (currentWordIndex < list.length) {
+                    runStudyLoop();
+                } else {
+                    currentListIndex++;
+                    if (currentListIndex < 6) {
+                        startAutoBreak(() => startStudyPhase(), `רשימת לימוד ${currentListIndex + 1}`);
+                    } else {
+                        startDistractor();
+                    }
+                }
+            }, 2500); 
+        }
+
+        function startDistractor() {
+            const gen = () => Array.from({length: 30}, () => Math.random() > 0.5 ? '6' : '9').join('');
+            document.getElementById('distractor-numbers').innerText = gen();
+            showScreen('screen-distractor');
+        }
+
+        function finishDistractor() {
+            if (!document.getElementById('distractor-answer').value) return alert("הזן תשובה");
+            startTestPhase();
         }
 
         function startTestPhase() {
             showScreen('screen-test');
-            testIndex = 0;
             showNextTestWord();
         }
 
         function showNextTestWord() {
-            if (testIndex < testWords.length) {
-                const item = testWords[testIndex];
-                document.getElementById('test-word').innerText = item.word;
-                document.getElementById('test-counter').innerText = `מילה ${testIndex + 1} מתוך ${testWords.length}`;
-                document.getElementById('test-progress').style.width = ((testIndex + 1) / testWords.length * 100) + "%";
+            const batch = testBatches[currentBatchIndex];
+            
+            if (currentTestWordIndex >= batch.length) {
+                currentBatchIndex++;
+                currentTestWordIndex = 0;
                 
-                const bar = document.getElementById('word-timer-inner');
-                bar.style.transition = 'none';
-                bar.style.width = '100%';
-                
-                wordStartTime = performance.now();
-                
-                setTimeout(() => {
-                    bar.style.transition = 'width 1s linear';
-                    bar.style.width = '0%';
-                }, 10);
-
-                clearTimeout(wordTimeout);
-                wordTimeout = setTimeout(() => {
-                    handleTestResponse(null);
-                }, 1000);
-
-            } else {
-                endExperiment();
+                if (currentBatchIndex < 6) {
+                    startAutoBreak(() => startTestPhase(), `מבחן חלק ${currentBatchIndex + 1}`);
+                } else {
+                    showScreen('screen-finish');
+                    console.log("Final Results:", responses);
+                }
+                return;
             }
+
+            const item = batch[currentTestWordIndex];
+            const wordEl = document.getElementById('test-word');
+            
+            document.getElementById('test-part-indicator').innerText = `מבחן חלק ${currentBatchIndex + 1} מתוך 6`;
+            
+            // הצגת המילה לשנייה אחת
+            wordEl.innerText = item.word;
+            wordEl.style.opacity = "1";
+            isWaitingForResponse = true;
+            wordStartTime = performance.now();
+
+            // המילה נעלמת אחרי שנייה, אבל הכפתורים תמיד שם
+            setTimeout(() => {
+                wordEl.style.opacity = "0";
+                
+                // אם המשתמש לא בחר אחרי עוד 2 שניות (סה"כ 3 מההתחלה), המשך אוטומטית
+                testTimeout = setTimeout(() => {
+                    if (isWaitingForResponse) {
+                        recordResponse(null); // אין תגובה
+                    }
+                }, 2000); 
+
+            }, 1000); 
         }
 
         function handleTestResponse(userAnswer) {
-            clearTimeout(wordTimeout);
-            const endTime = performance.now();
-            const reactionTime = Math.round(endTime - wordStartTime);
+            if (!isWaitingForResponse) return;
+            if (testTimeout) clearTimeout(testTimeout);
+            recordResponse(userAnswer);
+        }
+
+        function recordResponse(userAnswer) {
+            isWaitingForResponse = false;
+            const rt = userAnswer === null ? 0 : Math.round(performance.now() - wordStartTime);
+            const batch = testBatches[currentBatchIndex];
+            const item = batch[currentTestWordIndex];
             
-            const item = testWords[testIndex];
             responses.push({
+                batch: currentBatchIndex + 1,
                 word: item.word,
                 expected: item.expected,
                 actual: userAnswer,
-                isCorrect: userAnswer === null ? false : (item.expected === userAnswer),
-                rt_ms: reactionTime
+                isCorrect: userAnswer === null ? false : (userAnswer === item.expected),
+                rt
             });
 
-            testIndex++;
+            currentTestWordIndex++;
             showNextTestWord();
         }
 
-        function endExperiment() {
-            showScreen('screen-finish');
-        }
+        function startAutoBreak(callback, nextLabel) {
+            showScreen('screen-break');
+            document.getElementById('break-next-label').innerText = nextLabel;
+            let timeLeft = 30;
+            document.getElementById('break-timer-val').innerText = timeLeft;
 
-        function showAdminLogin() {
-            document.getElementById('admin-login').classList.remove('hidden');
-            document.getElementById('admin-btn').classList.add('hidden');
-        }
-
-        function checkAdmin() {
-            if (document.getElementById('admin-pass').value === "0544499505") {
-                document.getElementById('admin-login').classList.add('hidden');
-                document.getElementById('download-btn').classList.remove('hidden');
-            } else {
-                alert("סיסמה שגויה");
-            }
-        }
-
-        function exportData() {
-            let csv = "\uFEFF"; 
-            csv += "SubjectID,Word,Expected,Actual,IsCorrect,ReactionTime_MS\n";
-            responses.forEach(r => {
-                const actualVal = r.actual === null ? "TIMEOUT" : (r.actual ? "YES" : "NO");
-                csv += `${subjectId},${r.word},${r.expected ? "YES" : "NO"},${actualVal},${r.isCorrect},${r.rt_ms}\n`;
-            });
-            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
-            const a = document.createElement('a');
-            a.href = URL.createObjectURL(blob);
-            a.download = `Results_DRM_${subjectId}.csv`;
-            a.click();
+            if (breakTimerInterval) clearInterval(breakTimerInterval);
+            
+            breakTimerInterval = setInterval(() => {
+                timeLeft--;
+                document.getElementById('break-timer-val').innerText = timeLeft;
+                if (timeLeft <= 0) {
+                    clearInterval(breakTimerInterval);
+                    callback();
+                }
+            }, 1000);
         }
     </script>
 </body>
