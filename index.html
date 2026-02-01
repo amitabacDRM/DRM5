@@ -151,7 +151,7 @@
         <!-- Test Phase -->
         <div id="screen-test" class="hidden fade-in h-full flex flex-col pt-4">
             <div class="flex justify-between items-center mb-6">
-                <span id="test-part-indicator" class="text-xs font-bold text-indigo-500 uppercase tracking-widest">מבחן חלק 1 מתוך 6</span>
+                <span id="test-part-indicator" class="text-xs font-bold text-indigo-500 uppercase tracking-widest">מבחן חלק 1 מתוך 3</span>
             </div>
             <div class="flex-1 flex flex-col items-center justify-center">
                 <p class="text-sm text-[var(--text-muted)] mb-4">האם המילה הופיעה?</p>
@@ -227,14 +227,21 @@
 
         function prepareTestData() {
             let allWords = [];
+            // Adding studied words, lures and distractors
             studyLists.forEach(list => list.forEach(w => allWords.push({word: w, expected: true})));
             criticalLures.forEach(w => allWords.push({word: w, expected: false}));
             unrelatedDistractors.forEach(w => allWords.push({word: w, expected: false}));
+            
+            // Randomly shuffle all words
             allWords.sort(() => Math.random() - 0.5);
+            
+            // Slice to exactly 36 words as requested
+            const selectedWords = allWords.slice(0, 36);
+            
             testBatches = [];
-            const wordsPerBatch = Math.ceil(allWords.length / 6);
-            for (let i = 0; i < 6; i++) {
-                testBatches.push(allWords.slice(i * wordsPerBatch, (i + 1) * wordsPerBatch));
+            // Divide 36 words into 3 batches (12 words each)
+            for (let i = 0; i < 3; i++) {
+                testBatches.push(selectedWords.slice(i * 12, (i + 1) * 12));
             }
         }
 
@@ -250,7 +257,6 @@
             document.getElementById('study-list-progress-bar').style.width = ((currentListIndex + 1) / studyLists.length * 100) + "%";
             document.getElementById('study-word-display').innerText = list[currentWordIndex];
 
-            // 3 seconds per word in study phase
             setTimeout(() => {
                 currentWordIndex++;
                 if (currentWordIndex < list.length) {
@@ -289,7 +295,7 @@
                 currentBatchIndex++;
                 currentTestWordIndex = 0;
                 
-                if (currentBatchIndex < 6) {
+                if (currentBatchIndex < 3) {
                     startAutoBreak(() => startTestPhase(), `מבחן חלק ${currentBatchIndex + 1}`);
                 } else {
                     showScreen('screen-finish');
@@ -301,18 +307,16 @@
             const item = batch[currentTestWordIndex];
             const wordEl = document.getElementById('test-word');
             
-            document.getElementById('test-part-indicator').innerText = `מבחן חלק ${currentBatchIndex + 1} מתוך 6`;
+            document.getElementById('test-part-indicator').innerText = `מבחן חלק ${currentBatchIndex + 1} מתוך 3`;
             
             wordEl.innerText = item.word;
-            wordEl.style.opacity = "1"; // Show the word
+            wordEl.style.opacity = "1";
             isWaitingForResponse = true;
             wordStartTime = performance.now();
 
-            // Word exposure time: 3000ms (3 seconds)
-            // It will stay visible for the entire 3s response window.
             testTimeout = setTimeout(() => {
                 if (isWaitingForResponse) {
-                    recordResponse(null); // Move to next word if no response
+                    recordResponse(null);
                 }
             }, 3000); 
         }
@@ -326,7 +330,7 @@
         function recordResponse(userAnswer) {
             isWaitingForResponse = false;
             const wordEl = document.getElementById('test-word');
-            wordEl.style.opacity = "0"; // Hide word immediately on response or timeout
+            wordEl.style.opacity = "0";
 
             const rt = userAnswer === null ? 0 : Math.round(performance.now() - wordStartTime);
             const batch = testBatches[currentBatchIndex];
@@ -342,7 +346,6 @@
             });
 
             currentTestWordIndex++;
-            // Short delay before showing the next word for visual clarity
             setTimeout(showNextTestWord, 200);
         }
 
