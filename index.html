@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>ניסוי זיכרון DRM - כפתורים קבועים</title>
+    <title>ניסוי זיכרון DRM</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Assistant:wght@300;400;600;700;800&display=swap');
@@ -126,10 +126,9 @@
                 <div id="study-word-display" class="fade-in">---</div>
             </div>
             <div class="mt-auto pt-6 pb-4">
-                <p class="text-xs text-[var(--text-muted)] mb-6">למידה אוטומטית (2.5 שניות למילה)</p>
                 <div class="flex flex-col gap-2">
                     <div class="flex justify-between items-center text-xs font-bold text-indigo-500 uppercase tracking-widest px-2">
-                        <span id="study-list-info">רשימה 1 מתוך 6</span>
+                        <span id="study-list-info">רשימה 1 מתוך 4</span>
                     </div>
                     <div class="h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden mb-4">
                         <div id="study-list-progress-bar" class="h-full bg-indigo-500 w-0 transition-all"></div>
@@ -190,16 +189,14 @@
 
     <script>
         const studyLists = [
-            ["אשפה", "טינופת", "זוהמה", "זבל", "סירחון", "פסולת"],
-            ["גועל", "רפש", "אבק", "צחנה", "דוחה", "רקוב"],
-            ["חיבה", "הערצה", "תשוקה", "אכפתיות", "לב", "נשיקה"],
-            ["נאמנות", "חברות", "חיבוק", "מחבב", "הערכה", "קירבה"],
-            ["תקתוק", "מאוחר", "מחוגים", "שעה", "דקות", "לקום"],
-            ["שניות", "קוקיה", "זמן", "דיגיטלי", "בוקר", "שמש"]
+            ["חברים", "כיבוד", "מוסיקה", "שמחה", "ששון", "הילולה", "חגיגה", "בלונים", "חאפלה", "ריקודים", "נשף", "מתנה"],
+            ["מזיק", "גרוע", "חמור", "פושע", "צרות", "נורא", "איום", "רשע", "מושחת", "עונש", "מגעיל", "שלילי"],
+            ["תקתוק", "מאוחר", "מחוגים", "שעה", "דקות", "לקום", "שניות", "קוקיה", "זמן", "דיגיטלי", "בוקר", "שמש"],
+            ["קרסול", "צעד", "יד", "גרב", "מגף", "יבלות", "הולך", "סנדל", "בעיטה", "בוהן", "נעל", "כפכף"]
         ];
 
-        const criticalLures = ["לכלוך", "אהבה", "שעון"];
-        const unrelatedDistractors = ["כיסא", "מדרגות", "לחם", "מחשב", "ירח", "חתול", "וילון", "טבעת", "כביש", "נחל", "אריה", "ארנק", "סנדל", "פרח", "אבטיח", "מסיבה", "כורסא", "מדרכה", "שמיים", "דלת", "מפתח"];
+        const criticalLures = ["מסיבה", "רוע", "שעון", "רגל"];
+        const unrelatedDistractors = ["כיסא", "מדרגות", "לחם", "מחשב", "ירח", "חתול", "וילון", "טבעת", "כביש", "נחל", "אריה", "ארנק"];
 
         let subjectId = "";
         let currentListIndex = 0;
@@ -235,8 +232,9 @@
             unrelatedDistractors.forEach(w => allWords.push({word: w, expected: false}));
             allWords.sort(() => Math.random() - 0.5);
             testBatches = [];
+            const wordsPerBatch = Math.ceil(allWords.length / 6);
             for (let i = 0; i < 6; i++) {
-                testBatches.push(allWords.slice(i * 10, (i + 1) * 10));
+                testBatches.push(allWords.slice(i * wordsPerBatch, (i + 1) * wordsPerBatch));
             }
         }
 
@@ -248,23 +246,24 @@
 
         function runStudyLoop() {
             const list = studyLists[currentListIndex];
-            document.getElementById('study-list-info').innerText = `רשימה ${currentListIndex + 1} מתוך 6`;
-            document.getElementById('study-list-progress-bar').style.width = ((currentListIndex + 1) / 6 * 100) + "%";
+            document.getElementById('study-list-info').innerText = `רשימה ${currentListIndex + 1} מתוך ${studyLists.length}`;
+            document.getElementById('study-list-progress-bar').style.width = ((currentListIndex + 1) / studyLists.length * 100) + "%";
             document.getElementById('study-word-display').innerText = list[currentWordIndex];
 
+            // 3 seconds per word in study phase
             setTimeout(() => {
                 currentWordIndex++;
                 if (currentWordIndex < list.length) {
                     runStudyLoop();
                 } else {
                     currentListIndex++;
-                    if (currentListIndex < 6) {
+                    if (currentListIndex < studyLists.length) {
                         startAutoBreak(() => startStudyPhase(), `רשימת לימוד ${currentListIndex + 1}`);
                     } else {
                         startDistractor();
                     }
                 }
-            }, 2500); 
+            }, 3000); 
         }
 
         function startDistractor() {
@@ -304,24 +303,18 @@
             
             document.getElementById('test-part-indicator').innerText = `מבחן חלק ${currentBatchIndex + 1} מתוך 6`;
             
-            // הצגת המילה לשנייה אחת
             wordEl.innerText = item.word;
-            wordEl.style.opacity = "1";
+            wordEl.style.opacity = "1"; // Show the word
             isWaitingForResponse = true;
             wordStartTime = performance.now();
 
-            // המילה נעלמת אחרי שנייה, אבל הכפתורים תמיד שם
-            setTimeout(() => {
-                wordEl.style.opacity = "0";
-                
-                // אם המשתמש לא בחר אחרי עוד 2 שניות (סה"כ 3 מההתחלה), המשך אוטומטית
-                testTimeout = setTimeout(() => {
-                    if (isWaitingForResponse) {
-                        recordResponse(null); // אין תגובה
-                    }
-                }, 2000); 
-
-            }, 1000); 
+            // Word exposure time: 3000ms (3 seconds)
+            // It will stay visible for the entire 3s response window.
+            testTimeout = setTimeout(() => {
+                if (isWaitingForResponse) {
+                    recordResponse(null); // Move to next word if no response
+                }
+            }, 3000); 
         }
 
         function handleTestResponse(userAnswer) {
@@ -332,6 +325,9 @@
 
         function recordResponse(userAnswer) {
             isWaitingForResponse = false;
+            const wordEl = document.getElementById('test-word');
+            wordEl.style.opacity = "0"; // Hide word immediately on response or timeout
+
             const rt = userAnswer === null ? 0 : Math.round(performance.now() - wordStartTime);
             const batch = testBatches[currentBatchIndex];
             const item = batch[currentTestWordIndex];
@@ -346,7 +342,8 @@
             });
 
             currentTestWordIndex++;
-            showNextTestWord();
+            // Short delay before showing the next word for visual clarity
+            setTimeout(showNextTestWord, 200);
         }
 
         function startAutoBreak(callback, nextLabel) {
